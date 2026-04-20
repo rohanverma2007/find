@@ -1,0 +1,37 @@
+services:
+  fourget:
+    image: docker.io/luuul/4get:latest
+    container_name: fourget
+    restart: unless-stopped
+    environment:
+      - FOURGET_PROTO=http
+      - FOURGET_SERVER_NAME=find.rsap.sh
+    networks:
+      podman:
+        ipv4_address: 10.88.0.134
+  find:
+    build: .
+    container_name: find
+    restart: unless-stopped
+    depends_on:
+      - fourget
+    environment:
+      - PORT=11081
+      - FOURGET_URL=http://10.88.0.134
+      - CACHE_DIR=/cache
+      - GOGC=off
+      - GOMEMLIMIT=256MiB
+    volumes:
+      - ./cache:/cache
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.find.rule=Host(`find.rsap.sh`)"
+      - "traefik.http.routers.find.entrypoints=websecure"
+      - "traefik.http.routers.find.tls=true"
+      - "traefik.http.routers.find.tls.certresolver=lets-encrypt"
+      - "traefik.http.services.find.loadbalancer.server.port=11081"
+    networks:
+      - podman
+networks:
+  podman:
+    external: true

@@ -1,0 +1,106 @@
+{{define "head"}}<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN">
+<html>
+<head>
+	<title>{{if .Query}}{{.Query}} - {{end}}find</title>
+	<style>
+		body{max-width:42em;margin:2em auto;padding:0 1em;font-family:serif;line-height:1.35}
+		h1{margin:0 0 .8em;font-size:1.5em}
+		form{margin:1em 0}
+		input[type=text]{width:75%}
+		a{color:#00f}
+		p{margin:1em 0}
+		.meta,.spell,.dp,.sep{color:#666}
+		.meta,.spell,.sublinks{font-size:.95em}
+		.box{margin:1em 0;padding:.8em;border:1px solid #ccc}
+		.tabs{margin:.8em 0}
+		.tabs a,.tabs span,.pager a,.pager span{margin-right:1em}
+		.spell{margin:.35em 0 .8em}
+		.sublinks{margin:-.3em 0 .9em}
+		.pager{text-align:center;margin:1.5em 0}
+		.pager a,.pager span{margin:0 .6em}
+		.arrow{font-size:1.7em;line-height:1;vertical-align:middle}
+		.pnum{font-size:1.05em;vertical-align:middle}
+		.imgres{display:inline-block;width:11em;margin:0 .8em 1em 0;vertical-align:top}
+		.imgbox,.imgtitle{display:block}
+		.imgbox img{max-width:10em;max-height:8em;border:0}
+		.imgtitle{margin-top:.3em}
+		.dw{font-size:1.15em}
+		.dp{margin:.6em 0 .15em;font-style:italic}
+		.dd{margin:.25em 0 .25em 1em}
+
+		@media (prefers-color-scheme: dark){
+			body{background:#111111;color:#dddddd}
+			a{color:#dddddd}
+			.meta,.spell,.dp,.sep{color:#dddddd}
+			.box{border-color:#dddddd}
+			input,select{
+				background:#111111;
+				color:#dddddd;
+				border:1px solid #dddddd;
+			}
+		}
+	</style>
+</head>
+<body>
+	<h1>find</h1>
+	<form method="get" action="/search">
+		<input type="hidden" name="tab" value="{{.Tab}}">
+		<input type="text" name="q" value="{{.Query}}" size="40">
+		<input type="submit" value="Search">
+	</form>
+	{{if .ShowTabs}}<p class="tabs">
+		{{if eq .Tab "web"}}<span>Web</span>{{else}}<a href="/search?tab=web&q={{.EscQ}}">Web</a>{{end}}
+		{{if eq .Tab "images"}}<span>Images</span>{{else}}<a href="/search?tab=images&q={{.EscQ}}">Images</a>{{end}}
+		{{if eq .Tab "news"}}<span>News</span>{{else}}<a href="/search?tab=news&q={{.EscQ}}">News</a>{{end}}
+	</p>{{end}}{{end}}
+
+{{define "tail"}}{{if .Calc.Show}}
+	<div class="box"><strong>{{.Calc.Result}}</strong></div>
+	{{end}}{{if .Dict.Show}}
+	<div class="box">
+		<strong class="dw">{{.Dict.Word}}</strong>{{if .Dict.Phonetic}} <span class="meta">{{.Dict.Phonetic}}</span>{{end}}
+		{{range .Dict.Meanings}}
+		<p class="dp">{{.Speech}}</p>
+		{{range .Defs}}
+		<p class="dd">{{.Num}}. {{.Def}}{{if .Example}}<br><span class="meta"><em>&quot;{{.Example}}&quot;</em></span>{{end}}{{if .Syns}}<br><span class="meta">Similar: {{.Syns}}</span>{{end}}</p>
+		{{end}}
+		{{end}}
+	</div>
+	{{end}}{{if .Conv.Show}}
+	<div class="box">
+		<strong>{{.Conv.Result}}</strong>
+		<form method="get" action="/search">
+			<input type="hidden" name="tab" value="{{.Tab}}">
+			<input type="hidden" name="q" value="{{.Query}}">
+			<p><input type="text" name="amt" value="{{.Conv.Amt}}" size="10">
+			<select name="cfrom">{{$f:=.Conv.FromID}}{{range .Conv.Units}}<option value="{{.ID}}"{{if eq .ID $f}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+			to
+			<select name="cto">{{$t:=.Conv.ToID}}{{range .Conv.Units}}<option value="{{.ID}}"{{if eq .ID $t}} selected{{end}}>{{.Label}}</option>{{end}}</select></p>
+			<p><input type="submit" value="Convert"></p>
+		</form>
+	</div>
+	{{end}}{{if and (eq .Tab "web") .Spelling}}<p class="spell">{{.Spelling}}</p>{{end}}
+	{{if .Error}}<div class="box"><strong>Error</strong><br><br>{{.Error}}</div>{{end}}
+	{{if and (eq .Tab "web") .Answer}}<div class="box">{{if .AnswerTitle}}<strong>{{.AnswerTitle}}</strong><br><br>{{end}}{{.Answer}}</div>{{end}}
+	{{if eq .Tab "web"}}{{range .Web}}
+		<p><a href="{{.URL}}">{{.Title}}</a><br><span class="meta">{{.URL}}</span><br>{{.Desc}}</p>
+		{{if .Sub}}<p class="sublinks">{{range $i,$s:=.Sub}}{{if $i}}<span class="sep"> | </span>{{end}}<a href="{{$s.URL}}">{{$s.Title}}</a>{{end}}</p>{{end}}
+	{{end}}{{end}}
+	{{if eq .Tab "news"}}{{range .News}}
+		<p><a href="{{.URL}}">{{.Title}}</a><br><span class="meta">{{.URL}}</span>{{if .Date}}<br><span class="meta">{{.Date}}</span>{{end}}<br>{{.Desc}}</p>
+	{{end}}{{end}}
+	{{if eq .Tab "images"}}{{range .Images}}
+		<div class="imgres">
+			<a class="imgbox" href="{{.URL}}">{{if .Thumb}}<img src="{{.Thumb}}" alt="{{.Title}}" loading="lazy">{{else}}[image]{{end}}</a>
+			<a class="imgtitle" href="{{.URL}}">{{.Title}}</a>
+			{{if .Dims}}<span class="meta">{{.Dims}}</span>{{end}}
+		</div>
+	{{end}}{{end}}
+	{{if or .HasPrev .HasNext}}<p class="pager">
+		{{if .HasPrev}}<a class="arrow" href="/search?tab={{.Tab}}&q={{.EscQ}}{{if .PrevNPT}}&npt={{.PrevNPT}}{{end}}{{if .PrevH}}&h={{.PrevH}}{{end}}&page={{.PrevPage}}">&#8249;</a>{{else}}<span class="arrow">&#8249;</span>{{end}}
+		<span class="pnum">{{.Page}}</span>
+		{{if .HasNext}}<a class="arrow" href="/search?tab={{.Tab}}&q={{.EscQ}}&npt={{.EscNPT}}{{if .NextH}}&h={{.NextH}}{{end}}&page={{.NextPage}}">&#8250;</a>{{else}}<span class="arrow">&#8250;</span>{{end}}
+	</p>{{end}}
+	{{if and (eq .Error "") (eq .Count 0) (eq .Answer "") (ne .Query "")}}<p>No results.</p>{{end}}
+</body>
+</html>{{end}}
