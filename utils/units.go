@@ -1,8 +1,5 @@
 package utils
 
-// Unit catalog — conversion factors are relative to the base unit of each category.
-// Currency factors are unused (fetched live); temperature uses special-case math.
-
 type udef struct{ id, label string; fac float64; aka string }
 type cdef struct{ id, label string; units []udef }
 
